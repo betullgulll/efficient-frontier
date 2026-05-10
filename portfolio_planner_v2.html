@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3-Month Portfolio Planner</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,700;0,900;1,300&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0d1117;--paper:#f5f0e8;--cream:#ede8dc;--ruled:#ddd8cc;--blue:#1a3a6e;--teal:#0e6b5e;--amber:#c47a1a;--red:#b83232;--purple:#5b2d8e;--muted:#7a7060}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:'DM Mono',monospace;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(transparent,transparent 27px,rgba(180,170,155,0.2) 27px,rgba(180,170,155,0.2) 28px);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:24px 28px}
+header{border-bottom:3px double var(--ink);padding-bottom:14px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-end}
+.h-title{font-family:'Fraunces',serif}
+.h-title h1{font-size:2rem;font-weight:900;line-height:1;letter-spacing:-0.03em}
+.h-title h1 em{font-style:italic;color:var(--teal)}
+.h-title p{font-size:0.7rem;color:var(--muted);margin-top:4px;letter-spacing:0.05em;text-transform:uppercase}
+.h-meta{text-align:right;font-size:0.67rem;color:var(--muted);line-height:1.8}
+.global-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;margin-bottom:18px;align-items:end}
+.ctrl-box{background:var(--cream);border:1.5px solid var(--ruled);border-radius:4px;padding:13px 16px;position:relative}
+.ctrl-box::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px}
+.ppl-ctrl::before{background:var(--blue)}
+.bud-ctrl::before{background:var(--amber)}
+.ctrl-box label{display:block;font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.slider-row{display:flex;align-items:center;gap:12px}
+.big-val{font-family:'Fraunces',serif;font-size:1.7rem;font-weight:900;min-width:48px}
+.ppl-ctrl .big-val{color:var(--blue)}
+.bud-ctrl .big-val{color:var(--amber);font-size:1.15rem;min-width:100px}
+.slider-wrap{flex:1}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;border:2px solid;background:var(--paper);cursor:pointer}
+.ppl-ctrl input[type=range]::-webkit-slider-thumb{border-color:var(--blue)}
+.bud-ctrl input[type=range]::-webkit-slider-thumb{border-color:var(--amber)}
+.slider-limits{display:flex;justify-content:space-between;font-size:0.58rem;color:var(--muted);margin-top:3px}
+.reset-btn{background:var(--ink);color:var(--paper);border:none;border-radius:4px;padding:12px 22px;font-family:'DM Mono',monospace;font-size:0.78rem;cursor:pointer;letter-spacing:0.04em;white-space:nowrap}
+.reset-btn:hover{background:var(--red)}
+.budget-tracker{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.bt-box{background:var(--cream);border:1.5px solid var(--ruled);border-radius:4px;padding:11px 14px}
+.bt-lbl{font-size:0.58rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:3px}
+.bt-val{font-family:'Fraunces',serif;font-size:1.4rem;font-weight:900}
+.bt-sub{font-size:0.58rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-bar{height:4px;border-radius:2px;background:var(--ruled);margin-top:7px;overflow:hidden}
+.bt-bar-fill{height:100%;border-radius:2px;transition:width 0.4s}
+.months-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.month-panel{background:var(--cream);border:2px solid var(--ruled);border-radius:6px;overflow:hidden}
+.month-panel.locked{opacity:0.5;pointer-events:none}
+.month-header{padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.month-header h2{font-family:'Fraunces',serif;font-size:1.05rem;font-weight:900}
+.month-badge{font-size:0.6rem;padding:2px 9px;border-radius:20px;border:1.5px solid}
+.m1 .month-header{background:rgba(26,58,110,0.08);border-bottom:1.5px solid rgba(26,58,110,0.15)}
+.m1 .month-header h2{color:var(--blue)}
+.m1 .month-badge{border-color:var(--blue);color:var(--blue)}
+.m2 .month-header{background:rgba(14,107,94,0.08);border-bottom:1.5px solid rgba(14,107,94,0.15)}
+.m2 .month-header h2{color:var(--teal)}
+.m2 .month-badge{border-color:var(--teal);color:var(--teal)}
+.m3 .month-header{background:rgba(91,45,142,0.08);border-bottom:1.5px solid rgba(91,45,142,0.15)}
+.m3 .month-header h2{color:var(--purple)}
+.m3 .month-badge{border-color:var(--purple);color:var(--purple)}
+.month-constraints{display:flex;gap:7px;padding:8px 14px;border-bottom:1px solid var(--ruled);flex-wrap:wrap}
+.chip{font-size:0.6rem;padding:2px 9px;border-radius:12px;border:1px solid}
+.chip-ppl{border-color:rgba(26,58,110,0.3);color:var(--blue);background:rgba(26,58,110,0.06)}
+.chip-bud{border-color:rgba(196,122,26,0.3);color:var(--amber);background:rgba(196,122,26,0.06)}
+.chip-tight{border-color:var(--red)!important;color:var(--red)!important;background:rgba(184,50,50,0.08)!important}
+.chart-area{padding:12px 14px 6px}
+canvas{max-height:220px}
+.chart-legend{display:flex;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:4px;font-size:0.6rem;color:var(--muted)}
+.leg-dot{width:7px;height:7px;border-radius:50%}
+.leg-line{width:12px;height:2px;border-radius:1px}
+.sel-bar{background:var(--ink);color:var(--paper);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.sel-item{display:flex;flex-direction:column;gap:1px}
+.sel-lbl{font-size:0.55rem;color:rgba(245,240,232,0.45);text-transform:uppercase;letter-spacing:0.05em}
+.sel-val{font-family:'Fraunces',serif;font-size:0.95rem;font-weight:700}
+.sel-val.good{color:#7fff6e}
+.pf-list{padding:0 10px 12px;max-height:280px;overflow-y:auto}
+.pf-list::-webkit-scrollbar{width:3px}
+.pf-list::-webkit-scrollbar-thumb{background:var(--ruled)}
+.pf-item{padding:8px 11px;border-radius:4px;margin-top:7px;cursor:pointer;border:1.5px solid var(--ruled);transition:border-color 0.12s,background 0.12s;position:relative;user-select:none}
+.pf-item:hover{border-color:var(--ink);background:rgba(0,0,0,0.03)}
+.pf-item.is-frontier{border-left:3px solid var(--amber)}
+.pf-item.is-yours{border-left:3px solid var(--blue)}
+.pf-item.sel-m1{border-color:var(--blue)!important;background:rgba(26,58,110,0.08)!important;border-left-width:1.5px!important}
+.pf-item.sel-m2{border-color:var(--teal)!important;background:rgba(14,107,94,0.08)!important;border-left-width:1.5px!important}
+.pf-item.sel-m3{border-color:var(--purple)!important;background:rgba(91,45,142,0.08)!important;border-left-width:1.5px!important}
+.pf-name{font-size:0.72rem;font-weight:500;margin-bottom:3px}
+.pf-stats{display:flex;gap:8px;font-size:0.6rem;color:var(--muted);flex-wrap:wrap}
+.pf-stats b{color:var(--ink)}
+.pf-badges{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.badge{font-size:0.55rem;padding:1px 6px;border-radius:9px;border:1px solid}
+.b-fr{background:rgba(196,122,26,0.1);color:var(--amber);border-color:rgba(196,122,26,0.3)}
+.b-yo{background:rgba(26,58,110,0.1);color:var(--blue);border-color:rgba(26,58,110,0.25)}
+.b-om{background:rgba(91,45,142,0.1);color:var(--purple);border-color:rgba(91,45,142,0.25)}
+.pf-star{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:0.9rem}
+.no-opts{text-align:center;padding:22px;color:var(--muted);font-size:0.74rem;line-height:1.7}
+.final-box{margin-top:18px;background:var(--ink);color:var(--paper);border-radius:6px;padding:18px 22px}
+.final-box h3{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:900;margin-bottom:12px;border-bottom:1px solid rgba(245,240,232,0.12);padding-bottom:8px}
+.sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.sum-lbl{font-size:0.58rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.45);margin-bottom:3px}
+.sum-val{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:900}
+@media(max-width:1050px){.months-grid{grid-template-columns:1fr}.global-controls{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="h-title">
+    <h1>3-Month Portfolio <em>Planner</em></h1>
+    <p>PPF-Game · Group A · FH Wels · Budget cascades · No revenue reinvestment</p>
+  </div>
+  <div class="h-meta"><strong>MPM_06</strong> · Due 12 May 2026<br>Select Month 1 then 2 then 3</div>
+</header>
+
+<div class="global-controls">
+  <div class="ctrl-box ppl-ctrl">
+    <label>Max People per Month</label>
+    <div class="slider-row">
+      <div class="big-val" id="pplVal">10</div>
+      <div class="slider-wrap">
+        <input type="range" id="pplSlider" min="1" max="18" value="10" oninput="onPpl(+this.value)">
+        <div class="slider-limits"><span>1</span><span>18</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ctrl-box bud-ctrl">
+    <label>Total Initial Budget (no reinvestment)</label>
+    <div class="slider-row">
+      <div class="big-val" id="budVal">€19,500</div>
+      <div class="slider-wrap">
+        <input type="range" id="budSlider" min="0" max="19500" step="500" value="19500" oninput="onBud(+this.value)">
+        <div class="slider-limits"><span>€0</span><span>€19,500</span></div>
+      </div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetAll()">reset</button>
+</div>
+
+<div class="budget-tracker">
+  <div class="bt-box">
+    <div class="bt-lbl">Total Budget</div>
+    <div class="bt-val" id="tr-tot">€19,500</div>
+    <div class="bt-sub">initial</div>
+    <div class="bt-bar"><div class="bt-bar-fill" id="bar-tot" style="width:100%;background:var(--ink)"></div></div>
+  </div>
+  <div class="bt-box">
+    <div class="bt-lbl">Month 1 Cost</div>
+    <div class="bt-val" id="tr-m1c">€0</div>
+    <div class="bt-sub" id="tr-m1n">—</div>
+    <div class="bt-bar"><div class="bt-bar-fill" id="bar-m1" style="width:0%;background:var(--blue)"></div></div>
+  </div>
+  <div class="bt-box">
+    <div class="bt-lbl">Month 2 Cost</div>
+    <div class="bt-val" id="tr-m2c">€0</div>
+    <div class="bt-sub" id="tr-m2n">—</div>
+    <div class="bt-bar"><div class="bt-bar-fill" id="bar-m2" style="width:0%;background:var(--teal)"></div></div>
+  </div>
+  <div class="bt-box">
+    <div class="bt-lbl">Remaining</div>
+    <div class="bt-val" id="tr-rem">€19,500</div>
+    <div class="bt-sub">available next</div>
+    <div class="bt-bar"><div class="bt-bar-fill" id="bar-rem" style="width:100%;background:var(--teal)"></div></div>
+  </div>
+</div>
+
+<details style="margin-bottom:16px;background:var(--cream);border:1.5px solid var(--ruled);border-radius:4px;padding:12px 16px">
+<summary style="cursor:pointer;font-size:0.72rem;font-weight:500;letter-spacing:0.05em;color:var(--ink)">▶ Project Reference Table — click to expand</summary>
+<div style="overflow-x:auto;margin-top:12px">
+<table style="width:100%;border-collapse:collapse;font-size:0.7rem" id="ref-table">
+<thead><tr>
+  <th style="text-align:left;padding:6px 10px;border-bottom:2px solid var(--ruled);color:var(--muted);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em">Project</th>
+  <th style="padding:6px 10px;border-bottom:2px solid var(--ruled);color:var(--muted);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em">People</th>
+  <th style="padding:6px 10px;border-bottom:2px solid var(--ruled);color:var(--muted);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em">Monthly Cost</th>
+  <th style="padding:6px 10px;border-bottom:2px solid var(--ruled);color:var(--muted);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em">Total Cost</th>
+  <th style="padding:6px 10px;border-bottom:2px solid var(--ruled);color:var(--muted);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em">Total Value</th>
+  <th style="padding:6px 10px;border-bottom:2px solid var(--ruled);color:var(--muted);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em">Net Profit</th>
+  <th style="padding:6px 10px;border-bottom:2px solid var(--ruled);color:var(--muted);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em">ROI</th>
+  <th style="padding:6px 10px;border-bottom:2px solid var(--ruled);color:var(--muted);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em">Available</th>
+</tr></thead>
+<tbody id="ref-tbody"></tbody>
+</table>
+</div>
+</details>
+
+<div class="months-grid">
+  <div class="month-panel m1" id="panel-m1">
+    <div class="month-header"><h2>Month 1</h2><span class="month-badge">9 projects · No OMEGA</span></div>
+    <div class="month-constraints">
+      <span class="chip chip-ppl" id="cc-ppl-1">People: 10</span>
+      <span class="chip chip-bud" id="cc-bud-1">Budget: €19,500</span>
+    </div>
+    <div class="chart-area">
+      <div class="chart-legend">
+        <div class="leg"><div class="leg-dot" style="background:#c8c0b0"></div>All</div>
+        <div class="leg"><div class="leg-line" style="background:var(--blue)"></div><div class="leg-dot" style="background:var(--blue)"></div>Frontier</div>
+        <div class="leg"><span style="font-size:.7rem">⭐</span>Selected</div>
+      </div>
+      <canvas id="chart-m1"></canvas>
+    </div>
+    <div class="sel-bar">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sn-1">— click below —</div></div>
+      <div class="sel-item"><div class="sel-lbl">Cost</div><div class="sel-val" id="sc-1">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Net Profit</div><div class="sel-val good" id="sp-1">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">People</div><div class="sel-val" id="sppl-1">—</div></div>
+    </div>
+    <div class="pf-list" id="list-m1"></div>
+  </div>
+
+  <div class="month-panel m2 locked" id="panel-m2">
+    <div class="month-header"><h2>Month 2</h2><span class="month-badge">+OMEGA available</span></div>
+    <div class="month-constraints">
+      <span class="chip chip-ppl" id="cc-ppl-2">Select M1 first</span>
+      <span class="chip chip-bud" id="cc-bud-2">Budget: depends on M1</span>
+    </div>
+    <div class="chart-area">
+      <div class="chart-legend">
+        <div class="leg"><div class="leg-dot" style="background:#c8c0b0"></div>All</div>
+        <div class="leg"><div class="leg-line" style="background:var(--teal)"></div><div class="leg-dot" style="background:var(--teal)"></div>Frontier</div>
+        <div class="leg"><span style="font-size:.7rem">⭐</span>Selected</div>
+      </div>
+      <canvas id="chart-m2"></canvas>
+    </div>
+    <div class="sel-bar">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sn-2">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Cost</div><div class="sel-val" id="sc-2">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Net Profit</div><div class="sel-val good" id="sp-2">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">People</div><div class="sel-val" id="sppl-2">—</div></div>
+    </div>
+    <div class="pf-list" id="list-m2"><div class="no-opts">Select Month 1 first</div></div>
+  </div>
+
+  <div class="month-panel m3 locked" id="panel-m3">
+    <div class="month-header"><h2>Month 3</h2><span class="month-badge">+OMEGA if unused</span></div>
+    <div class="month-constraints">
+      <span class="chip chip-ppl" id="cc-ppl-3">Select M2 first</span>
+      <span class="chip chip-bud" id="cc-bud-3">Budget: depends on M2</span>
+    </div>
+    <div class="chart-area">
+      <div class="chart-legend">
+        <div class="leg"><div class="leg-dot" style="background:#c8c0b0"></div>All</div>
+        <div class="leg"><div class="leg-line" style="background:var(--purple)"></div><div class="leg-dot" style="background:var(--purple)"></div>Frontier</div>
+        <div class="leg"><span style="font-size:.7rem">⭐</span>Selected</div>
+      </div>
+      <canvas id="chart-m3"></canvas>
+    </div>
+    <div class="sel-bar">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sn-3">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Cost</div><div class="sel-val" id="sc-3">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Net Profit</div><div class="sel-val good" id="sp-3">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">People</div><div class="sel-val" id="sppl-3">—</div></div>
+    </div>
+    <div class="pf-list" id="list-m3"><div class="no-opts">Select Month 2 first</div></div>
+  </div>
+</div>
+
+<div class="final-box" id="final-box" style="display:none">
+  <h3>3-Month Portfolio Summary</h3>
+
+  <!-- Per-month breakdown -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px">
+    <div style="background:rgba(26,58,110,0.15);border:1px solid rgba(26,58,110,0.3);border-radius:4px;padding:12px 14px">
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.5);margin-bottom:6px">Month 1</div>
+      <div style="font-size:0.75rem;font-weight:500;margin-bottom:6px;line-height:1.4" id="fb-m1-name">—</div>
+      <div style="display:flex;flex-direction:column;gap:3px;font-size:0.65rem;color:rgba(245,240,232,0.6)">
+        <span>Cost: <b style="color:#ffd700" id="fb-m1-cost">—</b></span>
+        <span>Value: <b style="color:#7ecfff" id="fb-m1-val">—</b></span>
+        <span>Profit: <b style="color:#7fff6e" id="fb-m1-np">—</b></span>
+        <span>ROI: <b style="color:#ffb347" id="fb-m1-roi">—</b></span>
+        <span>People: <b style="color:rgba(245,240,232,0.9)" id="fb-m1-ppl">—</b></span>
+      </div>
+    </div>
+    <div style="background:rgba(14,107,94,0.15);border:1px solid rgba(14,107,94,0.3);border-radius:4px;padding:12px 14px">
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.5);margin-bottom:6px">Month 2</div>
+      <div style="font-size:0.75rem;font-weight:500;margin-bottom:6px;line-height:1.4" id="fb-m2-name">—</div>
+      <div style="display:flex;flex-direction:column;gap:3px;font-size:0.65rem;color:rgba(245,240,232,0.6)">
+        <span>Cost: <b style="color:#ffd700" id="fb-m2-cost">—</b></span>
+        <span>Value: <b style="color:#7ecfff" id="fb-m2-val">—</b></span>
+        <span>Profit: <b style="color:#7fff6e" id="fb-m2-np">—</b></span>
+        <span>ROI: <b style="color:#ffb347" id="fb-m2-roi">—</b></span>
+        <span>People: <b style="color:rgba(245,240,232,0.9)" id="fb-m2-ppl">—</b></span>
+      </div>
+    </div>
+    <div style="background:rgba(91,45,142,0.15);border:1px solid rgba(91,45,142,0.3);border-radius:4px;padding:12px 14px">
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.5);margin-bottom:6px">Month 3</div>
+      <div style="font-size:0.75rem;font-weight:500;margin-bottom:6px;line-height:1.4" id="fb-m3-name">—</div>
+      <div style="display:flex;flex-direction:column;gap:3px;font-size:0.65rem;color:rgba(245,240,232,0.6)">
+        <span>Cost: <b style="color:#ffd700" id="fb-m3-cost">—</b></span>
+        <span>Value: <b style="color:#7ecfff" id="fb-m3-val">—</b></span>
+        <span>Profit: <b style="color:#7fff6e" id="fb-m3-np">—</b></span>
+        <span>ROI: <b style="color:#ffb347" id="fb-m3-roi">—</b></span>
+        <span>People: <b style="color:rgba(245,240,232,0.9)" id="fb-m3-ppl">—</b></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Totals -->
+  <div style="border-top:1px solid rgba(245,240,232,0.15);padding-top:14px">
+    <div style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.4);margin-bottom:10px">3-Month Totals</div>
+    <div class="sum-grid">
+      <div><div class="sum-lbl">Total Game Cost</div><div class="sum-val" id="sum-cost" style="color:#ffd700">—</div></div>
+      <div><div class="sum-lbl">Total Game Value</div><div class="sum-val" id="sum-val" style="color:#7ecfff">—</div></div>
+      <div><div class="sum-lbl">Total Net Profit</div><div class="sum-val" id="sum-np" style="color:#7fff6e">—</div></div>
+      <div><div class="sum-lbl">Overall ROI</div><div class="sum-val" id="sum-roi" style="color:#ffb347">—</div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+var PROJ_BASE = [
+  {n:"Alpha",   ppl:4, mc:2000, vm:8000,  tc:10000, tv:40000, np:30000, roi:4.00, dur:5},
+  {n:"Beta",    ppl:2, mc:2000, vm:10000, tc:4000,  tv:20000, np:16000, roi:5.00, dur:2},
+  {n:"Delta",   ppl:3, mc:1500, vm:3750,  tc:6000,  tv:15000, np:9000,  roi:2.50, dur:4},
+  {n:"Epsilon", ppl:3, mc:1500, vm:4000,  tc:7500,  tv:20000, np:12500, roi:2.67, dur:5},
+  {n:"Gamma",   ppl:5, mc:2500, vm:10000, tc:12500, tv:50000, np:37500, roi:4.00, dur:5},
+  {n:"Kappa",   ppl:3, mc:2000, vm:3333,  tc:6000,  tv:10000, np:4000,  roi:1.67, dur:3},
+  {n:"Sigma",   ppl:6, mc:3500, vm:16667, tc:10500, tv:50000, np:39500, roi:4.76, dur:3},
+  {n:"Theta",   ppl:2, mc:1000, vm:5000,  tc:1000,  tv:5000,  np:4000,  roi:5.00, dur:1},
+  {n:"Zeta",    ppl:3, mc:500,  vm:2500,  tc:5000,  tv:25000, np:20000, roi:5.00, dur:10}
+];
+var OMEGA = {n:"Omega", ppl:8, mc:6000, vm:75000, tc:12000, tv:150000, np:138000, roi:12.50, dur:2, isOmega:true};
+var YOUR_M1 = ["Beta","Gamma","Theta"].sort().join("|");
+
+var gPpl = 10, gBud = 19500;
+var selections = {1:null, 2:null, 3:null};
+var charts = {1:null, 2:null, 3:null};
+var pfStore = {1:{}, 2:{}, 3:{}};
+
+var MC = {
+  1:{pt:"rgba(26,58,110,0.85)",  line:"#1a3a6e"},
+  2:{pt:"rgba(14,107,94,0.85)",  line:"#0e6b5e"},
+  3:{pt:"rgba(91,45,142,0.85)", line:"#5b2d8e"}
+};
+
+function fmtE(n){ return "\u20ac" + Math.round(n).toLocaleString("de-AT"); }
+function fmtR(r){ return r.toFixed(2) + "x"; }
+function key(names){ return names.slice().sort().join("|"); }
+
+function budRemain(m){
+  var s = gBud;
+  if(m > 1 && selections[1]) s -= selections[1].mc;
+  if(m > 2 && selections[2]) s -= selections[2].mc;
+  return Math.max(0, s);
+}
+
+// Each monthly selection = 1 month of work on those projects
+// Value earned = vm * 1 (one month of work)
+// EXCEPT Omega: value only delivered when project completes (needs 2 months total work)
+// Omega completion tracking is handled in final summary across months
+// For single month display: Omega value = 0 unless this is its completion month
+
+function getPortfolioStats(combo, monthSelected){
+  var ppl=0, mc=0, tv=0, hasO=false;
+  for(var i=0; i<combo.length; i++){
+    var p = combo[i];
+    ppl += p.ppl;
+    mc  += p.mc;
+    // Value for THIS month's selection (1 month of work)
+    if(p.isOmega){
+      // Check if Omega was also selected previous month (completing it)
+      var prevSel = monthSelected > 1 ? selections[monthSelected-1] : null;
+      var omegaLastMonth = prevSel && prevSel.names.indexOf('Omega') >= 0;
+      tv += omegaLastMonth ? p.tv : 0; // full value only on completion month
+    } else {
+      tv += p.vm; // 1 month of value
+    }
+    if(p.isOmega) hasO = true;
+  }
+  var tc = mc; // cost for this month = mc (1 month payment)
+  var np = tv - tc;
+  return {ppl:ppl, mc:mc, tc:tc, tv:tv, np:np, roi:tc>0?tv/tc:0, hasOmega:hasO};
+}
+
+function getCombos(projs, maxPpl, maxBud, monthSelected){
+  var res = [];
+  var n = projs.length;
+  for(var mask = 1; mask < (1 << n); mask++){
+    var combo = [];
+    for(var i=0; i<n; i++) if(mask & (1<<i)) combo.push(projs[i]);
+    var stats = getPortfolioStats(combo, monthSelected);
+    if(stats.ppl > maxPpl) continue;
+    if(stats.mc  > maxBud) continue;
+    var names = combo.map(function(p){return p.n;});
+    res.push({
+      names:    names,
+      ppl:      stats.ppl,
+      mc:       stats.mc,
+      tc:       stats.tc,
+      tv:       stats.tv,
+      np:       stats.np,
+      roi:      stats.roi,
+      hasOmega: stats.hasOmega
+    });
+  }
+  return res;
+}
+
+function getFrontier(combos){
+  var byC = {};
+  for(var i = 0; i < combos.length; i++){
+    var c = combos[i];
+    if(!byC[c.tc] || c.tv > byC[c.tc].tv) byC[c.tc] = c;
+  }
+  var pts = Object.values(byC).sort(function(a,b){return a.tc - b.tc;});
+  var fr = [], mx = -1;
+  for(var i = 0; i < pts.length; i++){
+    if(pts[i].tv > mx){ fr.push(pts[i]); mx = pts[i].tv; }
+  }
+  return fr;
+}
+
+function inFrontier(pf, frontier){
+  var k = key(pf.names);
+  for(var i = 0; i < frontier.length; i++){
+    if(key(frontier[i].names) === k) return true;
+  }
+  return false;
+}
+
+function isSel(pf, m){ return selections[m] && key(pf.names) === key(selections[m].names); }
+
+function onPpl(v){ gPpl = v; document.getElementById("pplVal").textContent = v; updateBg(); rebuildAll(); }
+function onBud(v){ gBud = v; document.getElementById("budVal").textContent = fmtE(v); updateBg(); rebuildAll(); }
+function resetAll(){ selections = {1:null,2:null,3:null}; rebuildAll(); }
+
+function updateBg(){
+  var pp = ((gPpl-1)/17*100).toFixed(1);
+  document.getElementById("pplSlider").style.background =
+    "linear-gradient(to right,var(--blue) 0%,var(--blue) "+pp+"%,var(--ruled) "+pp+"%)";
+  var bp = (gBud/19500*100).toFixed(1);
+  document.getElementById("budSlider").style.background =
+    "linear-gradient(to right,var(--amber) 0%,var(--amber) "+bp+"%,var(--ruled) "+bp+"%)";
+}
+
+function updateTracker(){
+  var m1c = selections[1] ? selections[1].mc : 0;
+  var m2c = selections[2] ? selections[2].mc : 0;
+  var rem = gBud - m1c - m2c;
+  document.getElementById("tr-tot").textContent = fmtE(gBud);
+  document.getElementById("tr-m1c").textContent = fmtE(m1c)+" /mo";
+  document.getElementById("tr-m2c").textContent = fmtE(m2c)+" /mo";
+  document.getElementById("tr-rem").textContent = fmtE(Math.max(0,rem));
+  document.getElementById("tr-m1n").textContent = selections[1] ? selections[1].names.join("+") : "\u2014";
+  document.getElementById("tr-m2n").textContent = selections[2] ? selections[2].names.join("+") : "\u2014";
+  var t = gBud > 0 ? gBud : 1;
+  document.getElementById("bar-m1").style.width = Math.min(100,m1c/t*100).toFixed(1)+"%";
+  document.getElementById("bar-m2").style.width = Math.min(100,m2c/t*100).toFixed(1)+"%";
+  document.getElementById("bar-rem").style.width = Math.max(0,rem/t*100).toFixed(1)+"%";
+  document.getElementById("bar-rem").style.background = rem < 0 ? "var(--red)" : "var(--teal)";
+}
+
+function rebuildAll(){
+  updateTracker();
+  buildMonth(1);
+  buildMonth(2);
+  buildMonth(3);
+  updateFinal();
+}
+
+function buildMonth(m){
+  var bud   = budRemain(m);
+  var projs = m === 1 ? PROJ_BASE.slice() : PROJ_BASE.concat([OMEGA]);
+  var locked = (m === 2 && !selections[1]) || (m === 3 && !selections[2]);
+  var panel  = document.getElementById("panel-m"+m);
+
+  document.getElementById("cc-ppl-"+m).textContent = "People: "+gPpl;
+  document.getElementById("cc-bud-"+m).textContent = "Budget: "+fmtE(bud);
+  document.getElementById("cc-ppl-"+m).className = "chip chip-ppl"+(gPpl<=2?" chip-tight":"");
+  document.getElementById("cc-bud-"+m).className = "chip chip-bud"+(bud<=1000?" chip-tight":"");
+
+  if(locked){
+    panel.classList.add("locked");
+    document.getElementById("list-m"+m).innerHTML = "<div class='no-opts'>Select Month "+(m-1)+" first</div>";
+    updateSelBar(m, null);
+    drawChart(m, [], [], null);
+    return;
+  }
+  panel.classList.remove("locked");
+
+  if(bud <= 0){
+    document.getElementById("list-m"+m).innerHTML = "<div class='no-opts'>No budget remaining for Month "+m+"</div>";
+    updateSelBar(m, null);
+    drawChart(m, [], [], null);
+    return;
+  }
+
+  var combos   = getCombos(projs, gPpl, bud, m);
+  var frontier = getFrontier(combos);
+  renderList(m, combos, frontier);
+  drawChart(m, combos, frontier, selections[m]);
+  updateSelBar(m, selections[m]);
+}
+
+function drawChart(m, combos, frontier, selObj){
+  var ctx = document.getElementById("chart-m"+m).getContext("2d");
+  var mc  = MC[m];
+  var allPts = combos.map(function(c){return {x:c.tc, y:c.tv, label:c.names.join("+")};});
+  var frPts  = frontier.map(function(c){return {x:c.tc, y:c.tv, label:c.names.join("+")};});
+  var selPts = selObj ? [{x:selObj.tc, y:selObj.tv, label:"SELECTED: "+selObj.names.join("+")}] : [];
+
+  var ds = [
+    {label:"All",      data:allPts, backgroundColor:"rgba(180,170,155,0.5)", borderColor:"rgba(140,130,120,0.5)", pointRadius:4, pointHoverRadius:6, showLine:false, order:3},
+    {label:"Frontier", data:frPts,  backgroundColor:mc.pt, borderColor:mc.line, pointRadius:7, pointHoverRadius:9, showLine:true, borderWidth:2, tension:0.25, order:1},
+    {label:"Selected", data:selPts, backgroundColor:"#ffd700", borderColor:"#c47a1a", pointRadius:12, pointHoverRadius:14, showLine:false, pointStyle:"star", order:0}
+  ];
+
+  if(charts[m]){ charts[m].data.datasets = ds; charts[m].update("active"); return; }
+
+  charts[m] = new Chart(ctx, {
+    type:"scatter", data:{datasets:ds},
+    options:{
+      responsive:true, maintainAspectRatio:true, animation:{duration:280},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:"#f5f0e8", borderColor:"#ddd8cc", borderWidth:1,
+          titleColor:"#0d1117", bodyColor:"#7a7060",
+          titleFont:{family:"DM Mono",size:10,weight:"500"},
+          bodyFont:{family:"DM Mono",size:9},
+          callbacks:{
+            title:function(i){return i[0].raw.label;},
+            label:function(i){return ["Cost: "+fmtE(i.raw.x), "Value: "+fmtE(i.raw.y)];}
+          }
+        }
+      },
+      scales:{
+        x:{title:{display:true,text:"Cost (\u20ac)",color:"#7a7060",font:{family:"DM Mono",size:9}},grid:{color:"rgba(200,192,176,0.3)"},ticks:{color:"#7a7060",font:{family:"DM Mono",size:8},maxTicksLimit:5,callback:function(v){return "\u20ac"+v.toLocaleString();}}},
+        y:{title:{display:true,text:"Value (\u20ac)",color:"#7a7060",font:{family:"DM Mono",size:9}},grid:{color:"rgba(200,192,176,0.3)"},ticks:{color:"#7a7060",font:{family:"DM Mono",size:8},maxTicksLimit:5,callback:function(v){return "\u20ac"+v.toLocaleString();}}}
+      }
+    }
+  });
+}
+
+function renderList(m, combos, frontier){
+  pfStore[m] = {};
+  var list = document.getElementById("list-m"+m);
+  if(!combos.length){ list.innerHTML = "<div class='no-opts'>No valid portfolios</div>"; return; }
+
+  var sorted = combos.slice().sort(function(a,b){
+    var af = inFrontier(a,frontier), bf = inFrontier(b,frontier);
+    if(af && !bf) return -1; if(!af && bf) return 1;
+    return b.np - a.np;
+  });
+
+  var html = "";
+  for(var idx = 0; idx < sorted.length; idx++){
+    var pf    = sorted[idx];
+    pfStore[m][idx] = pf;
+
+    var onFr  = inFrontier(pf, frontier);
+    var yours = (m === 1 && key(pf.names) === YOUR_M1);
+    var selNow = isSel(pf, m);
+
+    var cls = "pf-item";
+    if(selNow)     cls += " sel-m"+m;
+    else if(onFr)  cls += " is-frontier";
+    else if(yours) cls += " is-yours";
+
+    var badges = "";
+    if(onFr)           badges += "<span class='badge b-fr'>frontier</span>";
+    if(yours)          badges += "<span class='badge b-yo'>your group</span>";
+    if(pf.hasOmega)    badges += "<span class='badge b-om'>OMEGA</span>";
+
+    html += "<div class='"+cls+"' data-m='"+m+"' data-idx='"+idx+"'>";
+    if(selNow) html += "<span class='pf-star'>\u2b50</span>";
+    html += "<div class='pf-name'>"+pf.names.join(" + ")+"</div>";
+    html += "<div class='pf-stats'>";
+    html += "<span>Monthly Cost: <b>"+fmtE(pf.mc)+"</b></span> ";
+    html += "<span>Game Cost: <b>"+fmtE(pf.tc)+"</b></span> ";
+    html += "<span>Game Profit: <b>"+fmtE(pf.np)+"</b></span> ";
+    html += "<span>Profit: <b>"+fmtE(pf.np)+"</b></span> ";
+    html += "<span>ROI: <b>"+fmtR(pf.roi)+"</b></span> ";
+    html += "<span>Ppl: <b>"+pf.ppl+"</b></span>";
+    html += "</div>";
+    if(badges) html += "<div class='pf-badges'>"+badges+"</div>";
+    html += "</div>";
+  }
+  list.innerHTML = html;
+
+  var items = list.querySelectorAll(".pf-item");
+  for(var i = 0; i < items.length; i++){
+    items[i].addEventListener("click", handlePfClick);
+  }
+}
+
+function handlePfClick(e){
+  var el  = e.currentTarget;
+  var m   = parseInt(el.getAttribute("data-m"),10);
+  var idx = parseInt(el.getAttribute("data-idx"),10);
+  var pf  = pfStore[m][idx];
+  if(!pf) return;
+
+  if(isSel(pf, m)){
+    selections[m] = null;
+  } else {
+    selections[m] = pf;
+  }
+  if(m <= 1){ selections[2] = null; }
+  if(m <= 2){ selections[3] = null; }
+
+  rebuildAll();
+}
+
+function updateSelBar(m, selObj){
+  document.getElementById("sn-"+m).textContent   = selObj ? selObj.names.join("+") : "\u2014 click below \u2014";
+  document.getElementById("sc-"+m).textContent   = selObj ? fmtE(selObj.tc)        : "\u2014";
+  document.getElementById("sp-"+m).textContent   = selObj ? fmtE(selObj.np)        : "\u2014";
+  document.getElementById("sppl-"+m).textContent = selObj ? selObj.ppl+"/"+gPpl    : "\u2014";
+}
+
+function updateFinal(){
+  var box = document.getElementById("final-box");
+  if(!selections[1] || !selections[2] || !selections[3]){ box.style.display="none"; return; }
+  box.style.display = "block";
+
+  // Per-month details
+  for(var m = 1; m <= 3; m++){
+    var s = selections[m];
+    document.getElementById("fb-m"+m+"-name").textContent = s.names.join(" + ");
+    document.getElementById("fb-m"+m+"-cost").textContent = fmtE(s.mc)+" (paid this month)";
+    document.getElementById("fb-m"+m+"-val").textContent  = fmtE(s.tv) + (s.tv===0 ? " ⚠ not completed" : "");
+    document.getElementById("fb-m"+m+"-np").textContent   = fmtE(s.np);
+    document.getElementById("fb-m"+m+"-roi").textContent  = fmtR(s.roi);
+    document.getElementById("fb-m"+m+"-ppl").textContent  = s.ppl + " / " + gPpl;
+  }
+
+  // Total game cost = M1.mc + M2.mc + M3.mc (each month's payment)
+  var tc = selections[1].mc + selections[2].mc + selections[3].mc;
+  var tv = selections[1].tv + selections[2].tv + selections[3].tv;
+  var np = tv - tc;
+  document.getElementById("sum-cost").textContent = fmtE(tc);
+  document.getElementById("sum-val").textContent  = fmtE(tv);
+  document.getElementById("sum-np").textContent   = fmtE(np);
+  document.getElementById("sum-roi").textContent  = fmtR(tc > 0 ? tv/tc : 0);
+}
+
+function renderRefTable(){
+  var all = PROJ_BASE.concat([OMEGA]);
+  var html = "";
+  var rowBgs = ["#ffffff","rgba(200,192,176,0.15)"];
+  for(var i = 0; i < all.length; i++){
+    var p = all[i];
+    var isO = p.isOmega;
+    var bg = isO ? "rgba(91,45,142,0.07)" : rowBgs[i%2];
+    var avail = isO ? "<span style='color:var(--purple);font-weight:500'>Month 2 &amp; 3</span>" : "All months";
+    html += "<tr style='background:"+bg+"'>";
+    html += "<td style='padding:6px 10px;border-bottom:1px solid rgba(200,192,176,0.4);font-weight:"+(isO?"600":"400")+";color:"+(isO?"var(--purple)":"var(--ink)")+"'>"+p.n+(isO?" ★":"")+"</td>";
+    html += "<td style='padding:6px 10px;border-bottom:1px solid rgba(200,192,176,0.4);text-align:center'>"+p.ppl+"</td>";
+    html += "<td style='padding:6px 10px;border-bottom:1px solid rgba(200,192,176,0.4);text-align:right;font-family:DM Mono,monospace'>"+fmtE(p.mc)+"</td>";
+    html += "<td style='padding:6px 10px;border-bottom:1px solid rgba(200,192,176,0.4);text-align:right;font-family:DM Mono,monospace'>"+fmtE(p.tc)+"</td>";
+    html += "<td style='padding:6px 10px;border-bottom:1px solid rgba(200,192,176,0.4);text-align:right;font-family:DM Mono,monospace;color:var(--teal)'>"+fmtE(p.tv)+"</td>";
+    html += "<td style='padding:6px 10px;border-bottom:1px solid rgba(200,192,176,0.4);text-align:right;font-family:DM Mono,monospace;color:var(--amber)'>"+fmtE(p.np)+"</td>";
+    html += "<td style='padding:6px 10px;border-bottom:1px solid rgba(200,192,176,0.4);text-align:center'>"+p.roi.toFixed(2)+"x</td>";
+    html += "<td style='padding:6px 10px;border-bottom:1px solid rgba(200,192,176,0.4);text-align:center'>"+avail+"</td>";
+    html += "</tr>";
+  }
+  document.getElementById("ref-tbody").innerHTML = html;
+}
+
+updateBg();
+renderRefTable();
+rebuildAll();
+</script>
+</body>
+</html>
